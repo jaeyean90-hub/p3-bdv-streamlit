@@ -117,7 +117,7 @@ def section_eda(d):
         chart(base_layout(fig, 350))
         t = age.set_index(["sex_lab", "age_band"]).loc[[(s, a) for s in ["남성", "여성"] for a in AGE]].reset_index()
         table(pd.DataFrame({"성별": t["sex_lab"], "연령대": t["age_band"], "표본": t["n"],
-                            "평균 총수분(mL)": t["mean_total"].round(2).map(lambda v: f"{v:.2f}"),
+                            "평균 총수분(mL)": t["mean_total"].round(0).map(lambda v: f"{v:.2f}"),
                             "AI 미달": [f"<span class='hl'>{pct(v)}</span>" if a in (AGE[0], AGE[3]) else pct(v)
                                       for a, v in zip(t["age_band"], t["low_rate"])]}))
         d2_insight("노인 안에서도 나이에 따라 미달 비율이 크게 다름. 65–69세는 충분섭취량(AI) 미달 비율이 약 절반(남 54%·여 47%)이지만, "
@@ -238,7 +238,7 @@ def section_reg(d):
     with panel("2. 모델별 CV MSE 비교",
                note="Null: 평균 예측 · Demographics: 성별·나이 기준선. 식이 모델은 성별·나이를 포함하지 않아 식이 정보의 추가 기여는 평가할 수 없습니다. "
                     "MSE 단위는 컵²이며, 같은 CV로 튜닝·비교한 탐색 결과입니다."):
-        table(pd.DataFrame({"모델": cv["model"], "CV MSE": cv["mse"].map(lambda v: f"{v:.3f}"), "사용 변수/PC 수": cv["n_vars"].astype(int),
+        table(pd.DataFrame({"모델": cv["model"], "CV MSE": cv["mse"].map(lambda v: f"{v:.2f}"), "사용 변수/PC 수": cv["n_vars"].map(lambda v: f"{v:.2f}"),
                             "Null 대비 개선": [pct(v) for v in cv["improve"]]}))
         diet = cv[~cv["model"].isin(["Null", "Demographics"])]
         b = diet.loc[diet["mse"].idxmin()]
@@ -266,8 +266,8 @@ def section_reg(d):
         chart(base_layout(fig, 600, legend=False))
         with details("모델에 남은 식품의 코드·계수 보기"):
             t = sel.head(food_n)
-            table(pd.DataFrame({"코드": t["var"], "식품": t["name"], "계수": t["coef"].map(lambda v: f"{v:.4f}"),
-                                "식품군": [("—" if pd.isna(v) else int(v)) for v in t["fgrp"]]}))
+            table(pd.DataFrame({"코드": t["var"], "식품": t["name"], "계수": t["coef"].map(lambda v: f"{v:.2f}"),
+                                "식품군": [("—" if pd.isna(v) else f"{int(v):02d}") for v in t["fgrp"]]}))
         help_block("계수 +/−는 물 섭취량과의 관련 방향이며, AI 미달 위험을 뜻하지 않습니다. 성별·나이 미보정, 단위는 log1p(섭취 g) 1단위당 컵입니다. "
                    "희귀·상관 식품의 선택은 불안정할 수 있습니다.")
     with panel("회귀 결론"):
@@ -300,7 +300,7 @@ def section_val(d):
              "대부분의 식품이 한 해에만 선택되는지 확인합니다.</p>")
         r = stab[stab["n_years"] >= 2]
         table(pd.DataFrame({"식품": r["name"], "선택연도": r["years"], "후보연도수": r["eligible_years"],
-                            "방향일치": ["Yes" if v else "No" for v in r["same_sign"]], "평균계수": r["mean_coef"].map(lambda v: f"{v:.4f}")}))
+                            "방향일치": ["Yes" if v else "No" for v in r["same_sign"]], "평균계수": r["mean_coef"].map(lambda v: f"{v:.2f}")}))
         d2_insight("LASSO가 고른 식품 33개 중 <b>28개가 한 해에만</b> 선택됐고, 3년 모두 선택된 건 마늘 하나. → 특정 식품이 물 섭취와 관련 있다고 말하기 어려움.")
     with panel("3. 식품군별 물 섭취량과의 관련성",
                note="성별·나이와 모든 식품군을 함께 포함한 비가중 OLS 계수 및 탐색적 95% 신뢰구간입니다. 복합표본·다중비교 보정은 적용하지 않았습니다."):

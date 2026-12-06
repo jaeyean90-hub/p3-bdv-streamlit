@@ -25,6 +25,11 @@ SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구광역
 DEFAULTS = {"d1_cut": 30, "d1_cold": 13, "d1_delta": 2.0}
 
 
+def r1(x):
+    """R의 round(x, 1)을 paste할 때와 같은 표기 (80.0 → 80, 53.3 → 53.3)."""
+    return f"{round(float(x), 1):g}"
+
+
 # ---------------------------------------------------------------- 계산 (Shiny server와 같은 순서)
 @st.cache_data
 def load_raw():
@@ -132,9 +137,9 @@ def step0(a, cut, raw_shape):
                 st.session_state["d1_seed"] = int(np.random.randint(1e9))
         s = a["df"].sample(5, random_state=st.session_state.get("d1_seed", 7))
         show = pd.DataFrame({
-            "시도": s["시도"], "연월(ym)": s["ym"].astype(str), "평균기온(°C)": s["평균기온"].round(2),
-            "폭염일수(일)": s["폭염일수"].round(1), "평균습도(%)": s["평균습도"].round(1),
-            "생수매출(원)": [f"{v:,.0f}" for v in s["생수매출"]], "평년 대비 소비지수": s["상대소비지수"].round(1),
+            "시도": s["시도"], "연월(ym)": s["ym"].astype(str), "평균기온(°C)": [f"{v:.2f}" for v in s["평균기온"].round(2)],
+            "폭염일수(일)": [f"{v:.2f}" for v in s["폭염일수"].round(1)], "평균습도(%)": [f"{v:.2f}" for v in s["평균습도"].round(1)],
+            "생수매출(원)": [f"{v:,.0f}" for v in s["생수매출"]], "평년 대비 소비지수": [f"{v:.2f}" for v in s["상대소비지수"].round(1)],
             "소비상태 판정": ["<span class='pill pill-low'>음수부족(저소비)</span>" if v else "<span class='pill pill-ok'>정상소비</span>"
                         for v in s["저소비"]]})
         table(show)
@@ -162,7 +167,7 @@ def step1(a, cold):
         top = a["coef"].loc[a["coef"]["효과크기"].abs().idxmax()]
         top_dir = "클수록 저소비 위험이 줄어듭니다(= 작을수록 위험이 커집니다)" if top["효과크기"] < 0 else "클수록 저소비 위험이 커집니다"
         rows = [f"<b>가장 영향이 큰 요인:</b> <b>{top['변수']}</b>입니다. {top['변수']}이(가) {top_dir}.",
-                f"<b>실제 평균기온 비교:</b> 저소비 상태의 평균기온은 <b>{a['t_low']:.1f}°C</b>, 정상소비 상태는 <b>{a['t_norm']:.1f}°C</b>입니다.",
+                f"<b>실제 평균기온 비교:</b> 저소비 상태의 평균기온은 <b>{r1(a['t_low'])}°C</b>, 정상소비 상태는 <b>{r1(a['t_norm'])}°C</b>입니다.",
                 f"<b>한랭기 기준:</b> 평균기온이 <b>{cold}°C 미만</b>인 달의 저소비 비율은 <b>{a['cold_rate']:.1f}%</b>, {cold}°C 이상인 달은 "
                 f"<b>{a['warm_rate']:.1f}%</b>입니다. Step 3에서는 이 기준 미만을 '한랭기'로 봅니다."]
         if top["변수"] == "평균기온" and top["효과크기"] < 0:
@@ -189,7 +194,7 @@ def step2(a):
             top = mo["저소비발생률"].max()
             fig = go.Figure(go.Bar(x=[f"{m}월" for m in mo["월"]], y=mo["저소비발생률"], width=0.68,
                                    marker_color=[G900 if v == top else G300 for v in mo["저소비발생률"]],
-                                   text=[f"{v:.1f}%" for v in mo["저소비발생률"]], textposition="outside",
+                                   text=[f"{r1(v)}%" for v in mo["저소비발생률"]], textposition="outside",
                                    textfont=dict(color=INK, size=11), hovertemplate="%{x}: %{y:.1f}%<extra></extra>"))
             fig.update_yaxes(range=[0, top * 1.2], title="저소비 발생 비율 (%)")
             fig.update_xaxes(showgrid=False)
@@ -199,7 +204,7 @@ def step2(a):
             top = pe["지속률"].max()
             fig = go.Figure(go.Bar(x=pe["지속률"], y=pe["시도"], orientation="h", width=0.68,
                                    marker_color=[AMBER_D if v == top else "#E3B86E" for v in pe["지속률"]],
-                                   text=[f"{v:.1f}% ({n}/{d}건)" for v, n, d in zip(pe["지속률"], pe["분자"], pe["분모"])],
+                                   text=[f"{r1(v)}% ({n}/{d}건)" for v, n, d in zip(pe["지속률"], pe["분자"], pe["분모"])],
                                    textposition="outside", textfont=dict(color=INK, size=10.5),
                                    hovertemplate="%{y}: %{x:.1f}%<extra></extra>"))
             fig.update_xaxes(range=[0, top * 1.4], title="다음 달 연속 저소비 비율 (%)")
@@ -209,8 +214,8 @@ def step2(a):
         pr = a["pers"].sort_values("지속률", ascending=False).iloc[0]
         insight_callout("Step 2 핵심 발견: 저소비가 몰리는 시기와 이어지는 지역", [
             f"<b>집중 관리 시기:</b> step1의 발견과 같이 한랭기에 저소비가 몰리는 경향이 있습니다. <br> 그중 <b>{int(pk['월'])}월</b>이 "
-            f"<b>{pk['저소비발생률']:.1f}%</b>로 가장 높아, 수분 섭취 안내와 생수 접근성 점검의 우선 기간으로 고려할 수 있습니다.",
-            f"<b>집중 관리 지역:</b> <b>{pr['시도']}</b>의 다음 달 연속 저소비 지속률이 <b>{pr['지속률']:.1f}%</b>"
+            f"<b>{r1(pk['저소비발생률'])}%</b>로 가장 높아, 수분 섭취 안내와 생수 접근성 점검의 우선 기간으로 고려할 수 있습니다.",
+            f"<b>집중 관리 지역:</b> <b>{pr['시도']}</b>의 다음 달 연속 저소비 지속률이 <b>{r1(pr['지속률'])}%</b>"
             f"({int(pr['분자'])}/{int(pr['분모'])}건)로 가장 높습니다.",
             "<b>해석상 유의점:</b> 건수가 적은 지역은 우연의 영향이 클 수 있으므로 괄호와 건수를 확인하세요."],
             "<b>→ Step 3:</b> 한랭기에 저소비가 잦고 오래 이어지는 지역의 개입 우선순위를 정하고, 기온이 변해도 저소비 위험이 잘 줄지 않는 지역을 점검합니다.")
@@ -287,7 +292,7 @@ def step3(a, cold, delta):
             r = reg.iloc[::-1]
             fig = go.Figure(go.Bar(x=r["위험점수"], y=r["시도"], orientation="h", width=0.72,
                                    marker=dict(color=r["위험점수"], colorscale=[[0, "#F3D9A4"], [1, RED]]),
-                                   text=[f"{v}점" for v in r["위험점수"]], textposition="outside",
+                                   text=[f"{r1(v)}점" for v in r["위험점수"]], textposition="outside",
                                    textfont=dict(color=INK, size=12), hovertemplate="%{y}: %{x}점<extra></extra>"))
             fig.update_xaxes(range=[0, r["위험점수"].max() * 1.18], title="개입 우선순위 점수 (0~100, 지역 간 상대평가)")
             fig.update_yaxes(showgrid=False, tickfont=dict(color=INK, size=12))
@@ -300,8 +305,8 @@ def step3(a, cold, delta):
 
         top3, top, low = reg.head(3), reg.iloc[0], reg.iloc[-1]
         least = reg.loc[reg["위험감소폭"].idxmin()]
-        top_txt = ", ".join(f"{s}({v}점)" for s, v in zip(top3["시도"], top3["위험점수"]))
-        persist = (f"지속률 {top['저소비지속률']:.1f}%, {int(top['분자'])}/{int(top['분모'])}건" if top["분모"] > 0
+        top_txt = ", ".join(f"{s}({r1(v)}점)" for s, v in zip(top3["시도"], top3["위험점수"]))
+        persist = (f"지속률 {r1(top['저소비지속률'])}%, {int(top['분자'])}/{int(top['분모'])}건" if top["분모"] > 0
                    else "지속률을 계산할 건수 부족")
         resid = top3[top3["위험잔존"]]
         if delta == 0:
@@ -317,11 +322,11 @@ def step3(a, cold, delta):
             scen = (f"<b>기온 시나리오:</b> 상위 3곳은 기온이 +{delta:g}°C 오르면 위험이 상대적으로 크게 줄어드는 편입니다. 그래도 한랭기에는 저소비가 "
                     f"여전히 잦으므로 한랭기 중심 캠페인이 필요합니다. 위험이 가장 덜 줄어드는 지역은 <b>{least['시도']}</b>({-least['위험감소폭']:+.1f}%p)입니다.")
         insight_callout("Step 3 핵심 결과: 어디부터 개입할까", [
-            f"<b>우선 개입 지역(상위 3곳):</b> {top_txt}. 1위 <b>{top['시도']}</b>는 한랭기 저소비 빈도 {top['한랭기저소비빈도']:.1f}%, "
+            f"<b>우선 개입 지역(상위 3곳):</b> {top_txt}. 1위 <b>{top['시도']}</b>는 한랭기 저소비 빈도 {r1(top['한랭기저소비빈도'])}%, "
             f"{persist}로 한랭기에 저소비가 잦고 오래 이어지는 지역입니다.",
             scen,
             f"<b>개입 시기:</b> 평균기온 {cold}°C 미만의 한랭기 중, Step 2에서 저소비가 기준선을 넘어 몰린 달에 집중하는 것이 효율적입니다.",
-            f"<b>상대적으로 낮은 우선순위:</b> <b>{low['시도']}</b>({low['위험점수']}점). 분석 지역 안에서의 상대 순위이며 관리가 불필요하다는 뜻은 아닙니다.",
+            f"<b>상대적으로 낮은 우선순위:</b> <b>{low['시도']}</b>({r1(low['위험점수'])}점). 분석 지역 안에서의 상대 순위이며 관리가 불필요하다는 뜻은 아닙니다.",
             "<b>해석상 유의점:</b> 저소비는 지역별 하위 구간으로 정의되어 전국 전체 저소비 비율은 정의상 거의 일정합니다. 따라서 기온 시나리오는 지역 간 "
             "<b>상대 비교</b>로 읽어야 합니다. 시나리오는 Step 1 로지스틱 회귀모형(상대매장지수 통제)에서 평균기온만 Δ°C 이동해 계산했고, "
             "폭염일수·습도·상대매장지수는 그대로 두었습니다. 지속률은 건수가 적은 지역에서 우연의 영향이 클 수 있으며, 점수는 개인의 탈수나 "
@@ -361,7 +366,7 @@ def render():
         kpi_strip([dict(label="분석 표본 수", value=f"{len(a['df']):,}", unit="개", sub="시도별 월 단위 관측치"),
                    dict(label="분석 시도", value=a["df"]["시도"].nunique(), unit="개",
                         sub=f"전국 17개 시도 중 {a['df']['시도'].nunique()}곳"),
-                   dict(label="저소비 표본", value=low_n, unit="개", sub=f"전체 표본의 {low_n / len(a['df']) * 100:.1f}%"),
+                   dict(label="저소비 표본", value=low_n, unit="개", sub=f"전체 표본의 {r1(low_n / len(a['df']) * 100)}%"),
                    dict(label="저소비 기준", pre="하위", value=cut, unit="% 이하", sub="지역 평년 대비 소비지수 기준")])
 
     with right:

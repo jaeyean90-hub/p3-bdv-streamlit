@@ -367,6 +367,26 @@ def section_conclusion(d):
             html(f"<p style='color:var(--ink2)'>65–69 → 70–74 → 75–79 → 80+의 AI 미달 비율: {rates}</p>"
                  f"<p style='color:var(--ink2)'>2024년 보정 LASSO: 나이 1세당 {demo['age']:+.2f}컵/일 · 여성은 남성 대비 {demo['sex']:+.2f}컵/일. "
                  "인과효과나 개인의 노화에 따른 변화는 아닙니다.</p>")
+    with panel("2. AI 미달 집단의 식이 특성은 PCA로 비교한다"):
+        g = d["y2024_pc_groups"]
+        lo = g[(g["pc"] == "PC2") & (g["group"] == "AI 미달")].iloc[0]
+        hi = g[(g["pc"] == "PC2") & (g["group"] == "AI 이상")].iloc[0]
+        c2 = d["y2024_cor"].set_index("pc").loc["PC2"]
+        html(f"<p style='margin:0 0 8px;color:var(--ink2)'><b>집단 차이: </b>2024년 PC2: AI 미달 {lo['mean_score']:.2f} SD (n={lo['n']:,}), "
+             f"AI 이상 {hi['mean_score']:.2f} SD (n={hi['n']:,}). 평균 차이(미달 − 이상)는 {lo['mean_score'] - hi['mean_score']:+.2f} SD입니다.</p>"
+             "<p style='margin:0;color:var(--ink2)'>해당 연도의 PC2 loading과 함께 읽으세요. 비가중·미보정 비교이며, 총수분과 식이 변수는 식품 수분 정보를 "
+             "공유하므로 원인·분류 성능으로 해석하지 않습니다.</p>")
+        with details("식품 변수 수와 물 섭취량의 관계"):
+            html(f"<p style='color:var(--ink2)'>2024년 비영 식품 변수 수와의 상관: PC2 r={c2['items']:.2f}, 물 섭취량 r={d['extra']['item_water_cor']:.2f}. "
+                 "재료·음식을 함께 센 값이므로 실제 반찬 가짓수나 '한식 식사'를 뜻하지 않습니다.</p>")
+    with panel("3. 보조 분석: 식이 정보의 예측력과 반복성을 함께 본다"):
+        pcr = d["cv_all"].query("model == 'PCR'").sort_values("year")
+        pcr_txt = ", ".join(f"{int(y)}년 {100 * v:+.1f}%" for y, v in zip(pcr["year"], pcr["improve"]))
+        stab = d["stability"]
+        html("<ul class='expl' style='margin-top:0'>"
+             f"<li><b>PCR 개선율(평균 예측 대비): </b>{pcr_txt}. 연도별로 일관되지 않습니다.</li>"
+             f"<li><b>선택의 안정성: </b>LASSO 선택 식품 {len(stab)}개 중 {int((stab['n_years'] == 1).sum())}개는 한 해에만 선택됐습니다.</li></ul>")
+        help_block("전체 노인의 물 섭취량 예측 결과이며, AI 미달 여부에 대한 예측은 아닙니다.")
         with details("모델 비교 해석"):
             html(f"<p style='color:var(--ink2)'>{baseline}</p><p style='color:var(--ink2)'>{conservative}</p>"
                  "<p style='color:var(--ink2)'>식이 모델과 성별·나이 기준선은 별도 모델이므로 식이 정보의 추가 기여는 검증하지 않았습니다.</p>")

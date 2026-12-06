@@ -1,0 +1,13 @@
+model,rule,n,year
+LASSO,lambda.min,1,2022
+LASSO,lambda.1se,0,2022
+Elastic net,lambda.min,1,2022
+Elastic net,lambda.1se,0,2022
+LASSO,lambda.min,21,2023
+LASSO,lambda.1se,0,2023
+Elastic net,lambda.min,21,2023
+Elastic net,lambda.1se,0,2023
+LASSO,lambda.min,17,2024
+LASSO,lambda.1se,0,2024
+Elastic net,lambda.min,18,2024
+Elastic net,lambda.1se,0,2024

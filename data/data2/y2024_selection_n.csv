@@ -1,0 +1,5 @@
+model,rule,n
+LASSO,lambda.min,17
+LASSO,lambda.1se,0
+Elastic net,lambda.min,18
+Elastic net,lambda.1se,0

@@ -12,7 +12,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from tabs.style import (AMBER_D, G300, G700, G900, INK, MUTED, RED, base_layout, chart, chart_card, control_panel,
+from tabs.style import (ticks, AMBER_D, G300, G700, G900, INK, MUTED, RED, base_layout, chart, chart_card, control_panel,
                         cp_group, hero, html, insight_callout, kpi_strip, lead_line, link_sentence, note_small, shell,
                         step_box, steps, table)
 
@@ -142,7 +142,7 @@ def step0(a, cut, raw_shape):
             "생수매출(원)": [f"{v:,.0f}" for v in s["생수매출"]], "평년 대비 소비지수": [f"{v:.2f}" for v in s["상대소비지수"].round(1)],
             "소비상태 판정": ["<span class='pill pill-low'>음수부족(저소비)</span>" if v else "<span class='pill pill-ok'>정상소비</span>"
                         for v in s["저소비"]]})
-        table(show)
+        table(show, center=True)
 
 
 def step1(a, cold):
@@ -159,7 +159,7 @@ def step1(a, cold):
                                    text=[f"{v:+.2f}" for v in c["효과크기"]], textposition="outside",
                                    textfont=dict(color=INK, size=13), hovertemplate="%{x:+.3f}<extra></extra>"))
             fig.add_vline(x=0, line_dash="dash", line_color=MUTED)
-            fig.update_xaxes(range=[-lim, lim], title="영향 크기 (log 로지스틱 회귀계수)")
+            fig.update_xaxes(range=[-lim, lim], dtick=0.25, tickformat=".2f", title="영향 크기 (log 로지스틱 회귀계수)")
             fig.update_yaxes(showgrid=False)
             chart(base_layout(fig, 340, legend=False))
         note_small("읽는 법: 막대가 왼쪽(←)이면 그 요인이 클수록 저소비 위험이 줄고, 오른쪽(→)이면 위험이 커집니다. 지역 내 월별 매장 변동(상대매장지수)을 "
@@ -257,19 +257,20 @@ def korea_map(reg, delta):
             "강원도": (128.25, 37.82), "충청북도": (127.78, 36.85), "충청남도": (126.52, 36.62), "전라북도": (127.12, 35.82),
             "전라남도": (126.65, 34.72), "경상북도": (128.68, 36.55), "경상남도": (128.28, 35.25), "제주특별자치도": (126.53, 33.48)}
     q = r[r.index.isin(cent)]
-    fig.add_trace(go.Scatter(x=[cent[s][0] for s in q.index], y=[cent[s][1] for s in q.index], mode="text",
-                             text=[f"<b>{SHORT[s]}</b><br>{-v:+.1f}%p" for s, v in zip(q.index, q["위험감소폭"])],
-                             textfont=dict(size=11, color="#111"), hoverinfo="skip", showlegend=False))
+    for s_, v in zip(q.index, q["위험감소폭"]):
+        fig.add_annotation(x=cent[s_][0], y=cent[s_][1], text=f"<b>{SHORT[s_]}</b><br><b>{-v:+.1f}%p</b>", showarrow=False,
+                           font=dict(size=11, color="#111111"), bgcolor="rgba(255,255,255,0.82)", bordercolor="#888",
+                           borderwidth=0.6, borderpad=2)
     # 색 범례 (가로 막대)
     fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", showlegend=False, hoverinfo="skip",
                              marker=dict(colorscale=[[0, "#B2182B"], [0.5 if hi == lo else (mid - lo) / (hi - lo), "#FBEBD3"], [1, G700]],
                                          cmin=lo, cmax=hi, color=[lo], showscale=True,
-                                         colorbar=dict(title=dict(text="위험 감소폭<br>(%p)", side="top", font=dict(size=11)),
-                                                       x=1.0, y=0.25, len=0.45, thickness=10, tickfont=dict(size=10)))))
+                                         colorbar=dict(title=dict(text="위험 감소폭 (%p)", side="right", font=dict(size=11)),
+                                                       orientation="h", x=0.5, xanchor="center", y=-0.02, yanchor="top",
+                                                       len=0.6, thickness=10, tickfont=dict(size=10)))))
     fig.update_xaxes(visible=False, range=[125.6, 129.9])
     fig.update_yaxes(visible=False, range=[33.1, 38.7], scaleanchor="x", scaleratio=1.2)
-    fig.update_layout(title=dict(text=f"기온 {delta:+.1f}°C 시 한랭기 저소비 위험 변화 (%p)", x=0.5, font=dict(size=13, color=G900)))
-    base_layout(fig, 560, legend=False).update_layout(margin=dict(l=0, r=0, t=40, b=0))
+    base_layout(fig, 560, legend=False).update_layout(margin=dict(l=0, r=0, t=6, b=50))
     fig.update_xaxes(showgrid=False, zeroline=False)
     fig.update_yaxes(showgrid=False, zeroline=False)
     return fig
@@ -298,7 +299,8 @@ def step3(a, cold, delta):
             fig.update_yaxes(showgrid=False, tickfont=dict(color=INK, size=12))
             chart(base_layout(fig, 560, legend=False))
         with right, chart_card("3-2. 점검: 기온 변화 시 지역별 위험 변화는?"):
-            html("<p class='help-block' style='margin:0;text-align:center'>" + (
+            html(f"<p style='margin:6px 0 0;text-align:center;font-size:14px;font-weight:700;color:var(--g900)'>기온 {delta:+.1f}°C 시 한랭기 저소비 위험 변화 (%p)</p>"
+                 "<p class='help-block' style='margin:2px 0 0 !important;text-align:center;font-size:11.5px'>" + (
                 "빨간색 = 기온이 올라도 위험이 덜 줄어드는 지역 | 초록색 = 기온 상승으로 위험이 크게 줄어드는 지역" if delta >= 0 else
                 "빨간색 = 기온 하강 시 위험이 크게 늘어나는 지역 | 초록색 = 위험 증가폭이 상대적으로 작은 지역") + "</p>")
             chart(korea_map(reg, delta))
@@ -354,9 +356,12 @@ def render():
     with left, control_panel("슬라이더를 조절하면 모든 분석 결과가 바로 갱신됩니다."):
         cp_group("1. 저소비(음수부족) 기준 설정")
         cut = st.slider("지역 평년 대비 하위 몇 %를 저소비로 정의할까요?", 15, 45, step=5, format="%d%%", key="d1_cut")
+        ticks(range(15, 50, 5))
         cp_group("2. 한랭기 기준 및 기온 시나리오")
         cold = st.slider("한랭기 기준 (평균기온이 이 값 미만인 달):", 5, 20, step=1, format="%d°C", key="d1_cold")
+        ticks([5, 7, 9, 11, 13, 15, 17, 19, 20])
         delta = st.slider("평균기온 변화폭 (Δ°C):", -10.0, 10.0, step=0.5, format="%.1f°C", key="d1_delta")
+        ticks(range(-10, 11, 2))
         st.button("기본값으로 되돌리기", on_click=reset, key="d1_reset")
 
     a = analysis(cut, cold, delta)

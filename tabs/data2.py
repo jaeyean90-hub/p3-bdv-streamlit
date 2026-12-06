@@ -49,7 +49,7 @@ def section_eda(d):
              "<li><b>저섭취(AI 미달): </b>하루 총수분이 남성 2,100 mL / 여성 1,800 mL 미만(충분섭취량 기준).</li>"
              "<li><b>총수분(mL): </b>물(컵 × 200) + 식품 수분.</li>"
              "<li><b>보조 회귀: </b>식이 정보로 물 섭취량(컵)을 설명하며, AI 미달 여부는 예측하지 않습니다.</li></ul>"
-             f"<p style='margin:0;color:var(--ink2);font-size:14px'>3개년 EDA 표본: {num(stats['n'])}명 · 연도별 내역은 아래 정제 상세 참고.</p>")
+             f"<p class='txt-out'>3개년 EDA 표본: {num(stats['n'])}명 · 연도별 내역은 아래 정제 상세 참고.</p>")
         with details("데이터 정제와 연도별 표본·변수 수"):
             html("<p style='color:var(--ink2)'>개인 × 식품 행렬을 구성해 연도별로 고차원 분석을 반복합니다.</p>"
                  "<ol style='color:var(--ink2);font-size:14px'><li>65세 이상 중 물 섭취량과 24RC 응답이 있는 개인을 선정합니다.</li>"
@@ -57,8 +57,8 @@ def section_eda(d):
                  "<li>개인 × 재료·음식 행렬에 log1p(g)를 적용합니다. 미섭취는 0, 분산이 0인 변수는 제외합니다.</li></ol>")
             dm = d["dims"]
             table(pd.DataFrame({"연도": dm["year"], "개인": dm["n"], "재료": dm["ingredients"], "음식": dm["dishes"], "p": dm["p"],
-                                "p/n": (dm["p"] / dm["n"]).round(2), "0 비율": [pct(v) for v in dm["sparsity"]],
-                                "p > n": ["Yes" if v else "No" for v in dm["p_gt_n"]]}))
+                                "p/n": (dm["p"] / dm["n"]).map(lambda v: f"{v:.2f}"), "0 비율": [pct(v) for v in dm["sparsity"]],
+                                "p > n": ["Yes" if v else "No" for v in dm["p_gt_n"]]}), right=["연도", "개인", "재료", "음식", "p", "p/n"])
             help_block("p는 재료(f_)와 음식(d_) 변수 수입니다. 식품군(g_)은 별도 보조 분석에 사용합니다.")
             help_block("AI 기준: 보건복지부·한국영양학회, 2020 한국인 영양소 섭취기준. 65–74세·75세 이상 모두 남성 2,100 / 여성 1,800 mL/일. "
                        "<a href='https://kns.or.kr/FileRoom/FileRoom_view.asp?BoardID=Kdr&idx=108' target='_blank' rel='noopener noreferrer'>2020 KDRIs 공개자료</a> · "
@@ -105,7 +105,7 @@ def section_eda(d):
         d2_insight("노인 수분 섭취 부족 실태 확인: 음식 수분까지 더해도 65세 이상 노인의 61.1%가 총수분 기준(AI)에 못 미침.")
 
     with panel("3. 성별·연령대별 AI 미달 비율", note="AI 미달 비율·평균 총수분은 영양조사 가중치를 적용했습니다."):
-        html(f"<p style='margin:0;color:var(--ink2);font-size:14px'>2022–2024 통합 · 4개 연령대: {' / '.join(AGE)}</p>")
+        html(f"<p class='txt-out'>2022–2024 통합 · 4개 연령대: {' / '.join(AGE)}</p>")
         fig = go.Figure()
         for sex in ["남성", "여성"]:
             q = age[age["sex_lab"] == sex].set_index("age_band").loc[AGE]
@@ -119,7 +119,7 @@ def section_eda(d):
         table(pd.DataFrame({"성별": t["sex_lab"], "연령대": t["age_band"], "표본": t["n"],
                             "평균 총수분(mL)": t["mean_total"].round(0).map(lambda v: f"{v:.2f}"),
                             "AI 미달": [f"<span class='hl'>{pct(v)}</span>" if a in (AGE[0], AGE[3]) else pct(v)
-                                      for a, v in zip(t["age_band"], t["low_rate"])]}))
+                                      for a, v in zip(t["age_band"], t["low_rate"])]}), right=["표본", "평균 총수분(mL)"])
         d2_insight("노인 안에서도 나이에 따라 미달 비율이 크게 다름. 65–69세는 충분섭취량(AI) 미달 비율이 약 절반(남 54%·여 47%)이지만, "
                    "<b>80세 이상은 10명 중 8명(남 81%·여 80%)</b>이 미달임.")
 
@@ -140,7 +140,7 @@ def section_pca(d):
         fig.update_yaxes(title="개별 설명률", tickformat=".1%", range=[0, sc["variance"].max() * 1.15])
         chart(base_layout(fig, 320, legend=False))
         c2 = sc.loc[sc["pc"] == 2, "cumulative"].iloc[0]
-        html(f"<p style='margin:0;color:var(--ink2);font-size:14px'>2024년: PC1은 {pct(sc['variance'].iloc[0])}, PC1–PC2는 합계 {pct(c2)}, "
+        html(f"<p class='txt-out'>2024년: PC1은 {pct(sc['variance'].iloc[0])}, PC1–PC2는 합계 {pct(c2)}, "
              f"표시한 PC {int(sc['pc'].max())}개는 합계 {pct(sc['cumulative'].iloc[-1])}의 식품 섭취 변동을 설명합니다.</p>")
         d2_insight("1. 앞쪽 PC 몇 개가 크게 설명하다 뚝 떨어지는 양상이 나타나지 않고, PC1은 0.8%, 20개를 합쳐도 8.7%로 저조함. → 노인의 식단이 "
                    "<b>뚜렷한 공통된 패턴으로 나타나지 않고</b>, PC1–3은 식단 전체가 아닌 노인 식단 사이 '가장 두드러지는 차이 몇 가지'로 해석함.")
@@ -193,7 +193,7 @@ def section_pca(d):
         chart(base_layout(fig, 360))
         lo = g[(g["pc"] == pc) & (g["group"] == "AI 미달")].iloc[0]
         hi = g[(g["pc"] == pc) & (g["group"] == "AI 이상")].iloc[0]
-        html(f"<p style='margin:0;color:var(--ink2);font-size:14px'>2024년 {pc}: AI 미달 {lo['mean_score']:.2f} SD (n={lo['n']:,}), "
+        html(f"<p class='txt-out'>2024년 {pc}: AI 미달 {lo['mean_score']:.2f} SD (n={lo['n']:,}), "
              f"AI 이상 {hi['mean_score']:.2f} SD (n={hi['n']:,}). 평균 차이(미달 − 이상)는 {lo['mean_score'] - hi['mean_score']:+.2f} SD입니다.</p>")
         d2_insight("가장 크게 갈리는 축은 <b>PC2</b>(미달 −0.21 vs 이상 +0.32 SD). 수분이 부족한 노인은 한식 반찬도, 양식도 덜 먹는 <b>'간단한 식사'</b> 쪽에 있음.")
 
@@ -205,7 +205,7 @@ def section_pca(d):
         take = "표시한 PC와 물 섭취량의 선형 관련성은 작습니다." if c["water"].abs().max() < 0.2 else "표시한 PC 중 물 섭취량과 가장 큰 상관을 보이는 축을 확인하세요."
         html(f"<p style='color:var(--ink2)'><b>{take}</b> 2024년 절댓값이 가장 큰 상관: {s}의 r = {c.loc[s, 'water']:.3f}.</p>")
         table(pd.DataFrame({"주성분": c.index, "물 섭취량과의 r": c["water"].map(lambda v: f"{v:.3f}"),
-                            "섭취 식품 변수 수와의 r": c["items"].map(lambda v: f"{v:.3f}")}))
+                            "섭취 식품 변수 수와의 r": c["items"].map(lambda v: f"{v:.3f}")}), right=["물 섭취량과의 r", "섭취 식품 변수 수와의 r"])
         html(f"<p style='color:var(--ink2);font-size:14px'>섭취 식품 변수 수와 물 섭취량의 상관: r = {d['extra']['item_water_cor']:.3f}.</p>")
         help_block("Pearson r은 −1~1이며, 0에 가까울수록 선형 관련성이 작습니다. 섭취 식품 변수 수는 섭취량이 0보다 큰 재료·음식 변수 수로, "
                    "실제 반찬 가짓수와 다릅니다. 상관은 인과관계를 뜻하지 않습니다.")
@@ -239,10 +239,10 @@ def section_reg(d):
                note="Null: 평균 예측 · Demographics: 성별·나이 기준선. 식이 모델은 성별·나이를 포함하지 않아 식이 정보의 추가 기여는 평가할 수 없습니다. "
                     "MSE 단위는 컵²이며, 같은 CV로 튜닝·비교한 탐색 결과입니다."):
         table(pd.DataFrame({"모델": cv["model"], "CV MSE": cv["mse"].map(lambda v: f"{v:.2f}"), "사용 변수/PC 수": cv["n_vars"].map(lambda v: f"{v:.2f}"),
-                            "Null 대비 개선": [pct(v) for v in cv["improve"]]}))
+                            "Null 대비 개선": [pct(v) for v in cv["improve"]]}), right=["CV MSE", "사용 변수/PC 수"])
         diet = cv[~cv["model"].isin(["Null", "Demographics"])]
         b = diet.loc[diet["mse"].idxmin()]
-        html(f"<p style='margin:0;color:var(--ink2);font-size:14px'>식이 모델 중 최소 CV MSE: {b['model']} · 평균 기준선 대비 개선율 {pct(b['improve'])}. "
+        html(f"<p class='txt-out'>식이 모델 중 최소 CV MSE: {b['model']} · 평균 기준선 대비 개선율 {pct(b['improve'])}. "
              "예측력 비교이며 식품·식이패턴의 인과적 중요도를 뜻하지 않습니다.</p>")
         d2_insight("식품 변수를 다 써도 최고 모델(PCR)이 평균 예측 대비 <b>3.4% 개선</b>에 그침. 성별·나이 2개만 쓴 모델(2.7%)과 비슷한 수준 → "
                    "<b>식단으로는 마시는 물이 거의 설명되지 않음</b>.")
@@ -253,7 +253,7 @@ def section_reg(d):
             food_n = b2.slider("표시할 최대 식품 수", 5, 30, 20, 5, key="d2_food_n")
         sel = d["y2024_selected"].query("model == @model and rule == 'lambda.min'").copy()
         sel = sel.loc[sel["coef"].abs().sort_values(ascending=False).index]
-        html(f"<p style='margin:0;color:var(--ink2);font-size:14px'>{model} · 최소 CV 오차 기준 · 모델에 남은 식품: {len(sel)}개 (계수가 0이 아닌 식품)</p>")
+        html(f"<p class='txt-out'>{model} · 최소 CV 오차 기준 · 모델에 남은 식품: {len(sel)}개 (계수가 0이 아닌 식품)</p>")
         one = d["selection_all"].query("rule == 'lambda.1se' and model in ['LASSO', 'Elastic net']")
         help_block(f"더 보수적인 1-SE 기준에서는 {one['year'].nunique()}개 연도 모두 두 모델에서 남은 식품이 없었습니다."
                    if len(one) and (one["n"] == 0).all() else "1-SE 기준 결과는 연도·모델마다 다릅니다.")
@@ -267,7 +267,7 @@ def section_reg(d):
         with details("모델에 남은 식품의 코드·계수 보기"):
             t = sel.head(food_n)
             table(pd.DataFrame({"코드": t["var"], "식품": t["name"], "계수": t["coef"].map(lambda v: f"{v:.2f}"),
-                                "식품군": [("—" if pd.isna(v) else f"{int(v):02d}") for v in t["fgrp"]]}))
+                                "식품군": [("—" if pd.isna(v) else f"{int(v):02d}") for v in t["fgrp"]]}), right=["계수"])
         help_block("계수 +/−는 물 섭취량과의 관련 방향이며, AI 미달 위험을 뜻하지 않습니다. 성별·나이 미보정, 단위는 log1p(섭취 g) 1단위당 컵입니다. "
                    "희귀·상관 식품의 선택은 불안정할 수 있습니다.")
     with panel("회귀 결론"):
@@ -296,11 +296,11 @@ def section_val(d):
     with panel("2. LASSO 선택 식품의 안정성", note="최소 CV 오차 기준으로 2개 연도 이상 선택된 식품입니다. 후보연도수는 해당 식품이 실제 분석 변수에 포함된 연도 수입니다."):
         stab = d["stability"]
         cnt = stab["n_years"].value_counts().reindex([1, 2, 3], fill_value=0)
-        html(f"<p style='margin:0;color:var(--ink2);font-size:14px'>선택된 연도 수별 식품: 1개년 {cnt[1]}개 / 2개년 {cnt[2]}개 / 3개년 {cnt[3]}개. "
+        html(f"<p class='txt-out'>선택된 연도 수별 식품: 1개년 {cnt[1]}개 / 2개년 {cnt[2]}개 / 3개년 {cnt[3]}개. "
              "대부분의 식품이 한 해에만 선택되는지 확인합니다.</p>")
         r = stab[stab["n_years"] >= 2]
         table(pd.DataFrame({"식품": r["name"], "선택연도": r["years"], "후보연도수": r["eligible_years"],
-                            "방향일치": ["Yes" if v else "No" for v in r["same_sign"]], "평균계수": r["mean_coef"].map(lambda v: f"{v:.2f}")}))
+                            "방향일치": ["Yes" if v else "No" for v in r["same_sign"]], "평균계수": r["mean_coef"].map(lambda v: f"{v:.2f}")}), right=["후보연도수", "평균계수"])
         d2_insight("LASSO가 고른 식품 33개 중 <b>28개가 한 해에만</b> 선택됐고, 3년 모두 선택된 건 마늘 하나. → 특정 식품이 물 섭취와 관련 있다고 말하기 어려움.")
     with panel("3. 식품군별 물 섭취량과의 관련성",
                note="성별·나이와 모든 식품군을 함께 포함한 비가중 OLS 계수 및 탐색적 95% 신뢰구간입니다. 복합표본·다중비교 보정은 적용하지 않았습니다."):

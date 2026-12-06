@@ -47,8 +47,8 @@ html, body, .stApp, .stMarkdown, button, input, textarea, select, [data-testid="
 }
 .stApp{background:var(--bg); color:var(--ink)}
 .stMarkdown p, .stMarkdown li{font-size:15px; line-height:1.65; letter-spacing:-0.012em}
-.stMarkdown p.help-block{font-size:13px} .stMarkdown p.cp-sub{font-size:13px} .stMarkdown p.cp-hint{font-size:12.5px}
-.stMarkdown p.d2-insight{font-size:16px} .stMarkdown ul.expl li{font-size:14px} .stMarkdown .note-small{font-size:12.5px}
+.stMarkdown p.help-block{font-size:13px; margin:12px 0 0 !important; line-height:1.7} .stMarkdown p.cp-sub{font-size:13px} .stMarkdown p.cp-hint{font-size:12.5px}
+.stMarkdown p.d2-insight{font-size:16px; margin:10px 0 4px !important; line-height:1.65} .stMarkdown ul.expl li{font-size:14px} .stMarkdown .note-small{font-size:12.5px}
 .stMarkdown .def-box p{font-size:14px} .stMarkdown .insight-row div{font-size:14px} .stMarkdown .lead-text{font-size:16px}
 header[data-testid="stHeader"]{display:none}
 [data-testid="stMain"]{overflow-x:hidden}
@@ -185,11 +185,19 @@ a.flow-item, a.flow-item:hover{text-decoration:none !important}
 [class*="st-key-stepbox"]{background:#fff; border:1px solid var(--line); border-radius:20px; padding:30px 32px 28px !important;
   box-shadow:0 1px 2px rgba(0,40,24,.04), 0 16px 36px -26px rgba(0,40,24,.25); animation:rise .45s var(--ease)}
 [class*="st-key-panel"]{background:#fff; border:1px solid var(--line); border-radius:20px; padding:26px 28px !important; margin-bottom:18px;
-  box-shadow:0 1px 2px rgba(0,40,24,.04), 0 16px 36px -26px rgba(0,40,24,.25); gap:.6rem !important}
+  box-shadow:0 1px 2px rgba(0,40,24,.04), 0 16px 36px -26px rgba(0,40,24,.25); gap:0 !important}
+[class*="st-key-panel"] [data-testid="stExpander"]{margin:16px 0}
+[class*="st-key-panel"] [data-testid="stPlotlyChart"], [class*="st-key-panel"] [data-testid="stImage"]{margin:4px 0}
+[data-testid="stMarkdownContainer"]:has(> p.txt-out, > p.d2-insight, > p.help-block, > ul.expl, > div.tbl-wrap){margin-bottom:0 !important}
+.slider-ticks{display:flex; justify-content:space-between; margin:-14px 6px 4px; font-size:11px; color:var(--muted)}
+.st-key-cp [data-testid="stSlider"]{margin-top:2px}
+.cp-group h4{margin-bottom:14px !important}
+.st-key-cp .stButton, .st-key-cp [data-testid="stButton"]{width:100%} .st-key-cp [data-testid="stWidgetLabel"]{margin-bottom:6px}
+.stMarkdown p.txt-out{margin:10px 0 0 !important; font-size:14px; color:var(--ink2); line-height:1.65}
 [class*="st-key-chartcard"]{border:1px solid var(--line); border-radius:14px; padding:16px 16px 8px !important; background:#fff; gap:.4rem !important}
 .step-title{font-size:22px !important; line-height:1.4 !important; padding:0 !important; margin:0 0 14px !important; font-size:22px; font-weight:700; letter-spacing:-0.035em; line-height:1.35; color:var(--g900); padding:0}
 .sub-title{font-size:15px !important; line-height:1.4 !important; padding:0 !important; margin:0 0 6px !important; font-size:15px; font-weight:700; letter-spacing:-0.02em; color:var(--ink); padding:0}
-.panel-title{font-size:16px !important; line-height:1.4 !important; padding:0 !important; margin:0 0 6px !important; font-size:16px; font-weight:700; letter-spacing:-0.02em; color:var(--ink); padding:0}
+.panel-title{font-size:16px !important; line-height:1.4 !important; padding:0 !important; margin:0 0 14px !important; font-size:16px; font-weight:700; letter-spacing:-0.02em; color:var(--ink); padding:0}
 .lead-line{margin:0 0 6px; color:var(--ink2)}
 .d2-why{margin:0 0 20px}
 .d2-why h3{font-size:22px !important; line-height:1.4 !important; padding:0 !important; margin:0 0 6px; font-size:22px; font-weight:700; letter-spacing:-0.035em; line-height:1.35; color:var(--g900); padding:0}
@@ -234,6 +242,7 @@ ul.expl li{margin-bottom:6px; color:var(--ink2)}
 /* 표 (Shiny renderTable 모양) */
 .tbl-wrap{overflow-x:auto; margin:8px 0}
 table.ewha{width:100%; border-collapse:separate; border-spacing:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:13.5px}
+table.ewha.compact{width:auto} table.ewha.compact tbody tr:nth-child(even) td{background:#fff}
 table.ewha th, table.ewha td{border-left:0 !important; border-right:0 !important; border-bottom:0}
 table.ewha th{background:var(--g50); color:var(--g900); font-weight:700; font-size:13px; white-space:nowrap; padding:10px 12px; border-bottom:1px solid var(--g100); text-align:center}
 table.ewha td{padding:10px 12px; border-top:1px solid #EEF3F0; font-variant-numeric:tabular-nums; background:#fff; text-align:center; color:var(--ink)}
@@ -461,8 +470,22 @@ def insight_callout(title, rows, nxt=None):
     html(f"<div class='insight-callout'><span class='insight-title'>{title}</span>{body}{nx}</div>")
 
 
-def table(df, escape=False):
-    html("<div class='tbl-wrap'>" + df.to_html(index=False, classes="ewha", border=0, escape=escape) + "</div>")
+def ticks(values):
+    """Shiny 슬라이더 아래 눈금 숫자 (Streamlit 슬라이더에는 눈금이 없어 따로 그린다)."""
+    html("<div class='slider-ticks'>" + "".join(f"<span>{v}</span>" for v in values) + "</div>")
+
+
+def table(df, escape=False, right=None, center=False):
+    """right=None: 가운데 정렬·전체 폭 (Data 1 Shiny 표).
+    right=[열 이름…]: Shiny renderTable 기본처럼 내용 폭만큼, 숫자 열(right)은 오른쪽·나머지는 왼쪽 정렬 (Data 2 표)."""
+    if right is None and not center:
+        html("<div class='tbl-wrap'>" + df.to_html(index=False, classes="ewha", border=0, escape=escape) + "</div>")
+        return
+    al = ["center"] * len(df.columns) if center else ["right" if c in right else "left" for c in df.columns]
+    head = "".join(f"<th style='text-align:{a}'>{c}</th>" for c, a in zip(df.columns, al))
+    rows = "".join("<tr>" + "".join(f"<td style='text-align:{a}'>{v}</td>" for v, a in zip(r, al)) + "</tr>"
+                   for r in df.astype(str).itertuples(index=False))
+    html(f"<div class='tbl-wrap'><table class='ewha compact'><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>")
 
 
 # 예전 이름 (체험 탭 등)

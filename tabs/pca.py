@@ -109,7 +109,7 @@ def preprocess_photo(file):
 
 def photo_input(d, key):
     """입력 사진 고르기 (Shiny의 입력 방식 4가지와 동일). 반환: (4,096개 숫자, 설명, 정답 카테고리)."""
-    src = st.radio("입력 방식", ["카탈로그 id", "selfcheck", "our_shoes", "업로드"], horizontal=True, key=f"{key}_src")
+    src = st.radio("입력 방식", ["카탈로그 id", "selfcheck", "our_shoes", "업로드"], key=f"{key}_src")
     if src == "카탈로그 id":
         cid = st.number_input("id (1~2000)", 1, 2000, 1, key=f"{key}_cid")
         return d["X"][cid - 1].astype(float), f"카탈로그 {cid}번", d["meta"]["category"][cid - 1]
@@ -195,7 +195,10 @@ def section_m(d, x, name):
         for i in range(2, 7):
             fig.layout[f"yaxis{i}"].scaleanchor = f"x{i}"
         fig.update_annotations(font=dict(color=G900, size=14))
-        chart(base_layout(fig, 480, legend=False).update_layout(margin=dict(l=10, r=10, t=40, b=10)))
+        for txt, yy in [("픽셀 PCA", 0.78), ("에지 PCA", 0.22)]:
+            fig.add_annotation(text=f"<b>{txt}</b>", x=-0.03, y=yy, xref="paper", yref="paper", textangle=-90,
+                               showarrow=False, font=dict(color=G900, size=14))
+        chart(base_layout(fig, 480, legend=False).update_layout(margin=dict(l=40, r=10, t=40, b=10)))
         expl("위(픽셀 PC): 어느 위치의 밝기가 함께 변하는지. 파랑/주황은 서로 반대 방향.",
              "아래(에지 PC): 8x8 칸 중 윤곽 변화에 크게 반응하는 칸. 진한 초록일수록 크게 반응 (0 = 흰색).",
              "제목의 %는 그 PC가 설명하는 분산 비율.")
@@ -215,7 +218,9 @@ def section_m(d, x, name):
             fig.update_xaxes(title_text="PC1 점수", row=1, col=col)
             fig.update_yaxes(title_text="PC2 점수", row=1, col=col)
         fig.update_annotations(font=dict(color=G900, size=14))
-        chart(base_layout(fig, 400))
+        base_layout(fig, 400).update_layout(legend=dict(orientation="v", x=0.44, y=0.98, xanchor="right", yanchor="top",
+                                                        bgcolor="rgba(255,255,255,0.85)", bordercolor="#333", borderwidth=1))
+        chart(fig)
         expl("카탈로그 2,000장을 PC1, PC2 점수로 찍은 지도. 색 = 카테고리, ★ = 선택한 사진.",
              "같은 카테고리가 모여 있을수록 그 PC가 카테고리를 구분하는 데 쓸모가 있음.",
              "두 지도의 축 숫자 크기가 다른 것은 단위가 달라서임 (픽셀 밝기 단위 vs 정규화된 에지 특징 단위).")

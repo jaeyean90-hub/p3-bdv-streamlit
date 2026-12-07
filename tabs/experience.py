@@ -23,6 +23,11 @@ SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구광역
          "전라남도": "전남", "경상북도": "경북", "경상남도": "경남", "제주특별자치도": "제주"}
 
 # 단계 표시: (라벨, 글자색, 배경색)
+# 음식 1회분 수분(mL): 국민건강영양조사 2024, 65세 이상이 실제로 먹은 1회분의 중앙값
+# (재료별 NF_WATER 합. 국물·밥 짓는 물 같은 조리수는 KNHANES에 기록되지 않음 → 앱의 총수분과 같은 기준)
+FOOD_WATER = [("🍚", "밥", "공기", 10), ("🍲", "국·찌개·탕", "그릇", 47), ("🍜", "국물 있는 면", "그릇", 64),
+              ("🥣", "죽", "그릇", 43), ("🍎", "과일", "회", 109), ("🥛", "우유·두유·요구르트", "잔", 167)]
+
 LEVEL = {"높음": ("🔴 위험도: 높음", "#B42318", "#FEE4E2"),
          "보통": ("🟠 위험도: 보통", "#B54708", "#FEF0C7"),
          "낮음": ("🟢 위험도: 낮음", "#1B4332", "#D8F3DC")}
@@ -131,7 +136,7 @@ def render():
         st.markdown(f'<div class="card"><div class="qnum">오늘의 권장 수분</div><h3>하루 총수분 {ai:,} mL</h3>'
                     f'<div style="font-size:26px;letter-spacing:2px">{"💧" * int(cups)}</div>'
                     f'<div class="how">200 mL 컵으로 치면 약 {cups:.1f}잔 분량이에요. 이 중 일부는 국·밥·과일 같은 '
-                    f'음식에서 채워집니다. (2020 한국인 영양소 섭취기준, 65세 이상 {sex})</div></div>',
+                    f'음식에서 채워져요(아래 계산기에서 확인). (2020 한국인 영양소 섭취기준, 65세 이상 {sex})</div></div>',
                     unsafe_allow_html=True)
     with b:
         n10 = round(peer["low_rate"] * 10)
@@ -173,6 +178,25 @@ def render():
                 f'그중 <b>{r["지속률"]:.0f}%</b>는 다음 달까지 이어졌어요.</div></div>', unsafe_allow_html=True)
         else:
             placeholder(f"📍 <b>우리 지역은? · Data 1</b><br>{sido}는 Data 1 매출 자료가 없어 지역 단계는 빼고 계산했어요.")
+
+    st.space(18)
+    with panel():
+        html("<h4 class='panel-title'>🍽️ 오늘 먹은 음식으로 채운 수분은?</h4>"
+             "<p class='help-block' style='margin:0 0 8px'>오늘 먹은 횟수를 넣으면, 음식으로 채운 수분을 빼고 "
+             "물을 몇 잔 더 마시면 되는지 알려드려요.</p>")
+        cols = st.columns(len(FOOD_WATER))
+        food = 0
+        for col, (emo, name, unit, ml) in zip(cols, FOOD_WATER):
+            k = col.number_input(f"{emo} {name} ({unit})", min_value=0, max_value=10, value=0, step=1,
+                                 key=f"food_{name}", help=f"1{unit}당 약 {ml} mL")
+            food += k * ml
+        left = max(0, ai - food)
+        more = left / 200
+        html(f'<div style="background:#EAF4EE;border-radius:14px;padding:14px 20px;margin:10px 0 6px">'
+             f'<div style="font-size:15px;color:#1B4332">음식으로 약 <b>{food:,} mL</b>를 채웠어요. '
+             f'권장량 {ai:,} mL까지 남은 수분은 <b>{left:,} mL</b>,</div>'
+             f'<div style="font-size:24px;font-weight:800;color:{GREEN_DARK};margin-top:4px">'
+             f'{"오늘 권장량을 채웠어요! 🎉" if left == 0 else f"물을 약 {more:.1f}잔 더 드세요 💧"}</div></div>')
 
     st.space(18)
     insight("종합 위험도는 개인 설문(Data 2)과 지역·월별 생수 매출(Data 1)의 단계를 단순히 더한 참고용 지표예요.")
